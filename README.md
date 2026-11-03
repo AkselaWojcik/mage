@@ -91,7 +91,7 @@ run `mage install --force` from the new location to repoint the link.
 The help text is in `help.txt`. Keep it next to the `mage` script; the symlink
 setup takes care of that.
 
-No per-repo setup is needed: the first `mage r` in a repo offers to set it up.
+No per-repo setup is needed: the first `mage r` in a repo offers to set it up (but you can set it up yourself with `mage init`).
 
 ## Command reference
 
@@ -100,15 +100,16 @@ Most commands have a one-letter shortcut, shown in brackets. For example,
 
 ### Everyday
 
-| Command                       | Description                                                               |
-|-------------------------------|---------------------------------------------------------------------------|
+| Command                       | Description                                                                      |
+|-------------------------------|----------------------------------------------------------------------------------|
 | `mage revive [chat]` (`r`)    | **The main command.** Load, status, prompt, and copy the prompt to the clipboard |
 | `mage jumpstart [chat]` (`j`) | Quiet load, then only the prompt (or only the error): no questions, no clipboard |
 | `mage new [name]` (`n`)       | Create a chat (default name: the branch) and load it; sets up the repo if needed |
-| `mage`, `mage status`         | Show the branch, the loaded context and whether it has unsaved changes    |
-| `mage save` (`s`)             | Save `.mage/CONTEXT.md` to the loaded `chat@version`                       |
-| `mage message` (`m`)          | Print the prompt for a new Claude session                                 |
-| `mage help` (`h`)             | Show the full help                                                        |
+| `mage`, `mage status`         | Show the branch, the loaded context and whether it has unsaved changes           |
+| `mage save` (`s`)             | Save `.mage/CONTEXT.md` to the loaded `chat@version`                             |
+| `mage message` (`m`)          | Print the prompt for a new Claude session                                        |
+| `mage current_context` (`cc`) | Print the content of `.mage/CONTEXT.md` file                                     |
+| `mage help` (`h`)             | Show the full help                                                               |
 
 ### More control
 
@@ -159,7 +160,7 @@ are also available:
 
 - `__branch`: the chat named after the current git branch. It's the default
   chat for `revive`, `jumpstart`, `load`, `new` and `chat switch`.
-- `__default`: the chat's default version (see [Concepts](#concepts)).
+- `__default`: the chat's default version (see [Concepts](#concepts)); set automatically or via `mage pin`
 
 ### Options
 

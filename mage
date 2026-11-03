@@ -42,11 +42,11 @@ class Mage
   BRANCH = "__branch"
   DEFAULT = "__default"
 
-  # command => one-letter shortcut (nil: no shortcut)
+  # camel_case command => letter-per-word shortcut (nil: no shortcut)
   TOP_COMMANDS = {
     "install" => nil, "init" => "i", "help" => "h", "status" => nil,
     "revive" => "r", "jumpstart" => "j", "new" => "n", "load" => "l", "save" => "s", "quit" => "q", "discard" => "d",
-    "message" => "m", "chat" => "c", "version" => "v"
+    "message" => "m", "chat" => "c", "version" => "v", "current_context" => "cc"
   }.freeze
   CHAT_COMMANDS = { "list" => "l", "switch" => "s", "new" => "n", "delete" => "d" }.freeze
   VERSION_COMMANDS = CHAT_COMMANDS.merge("fork" => "f", "pin" => "p").freeze
@@ -106,11 +106,12 @@ class Mage
   # ---------------------------------------------------------------------------
 
   def run_repo_command(command)
-    args(0) unless %w[revive jumpstart load new chat version].include?(command) # the rest take no arguments
+    args(0) unless %w[revive jumpstart load new chat version current_context].include?(command) # the rest take no arguments
     case command
     when "init" then init
     when "status" then status
     when "revive" then revive(*args(1))
+    when "current_context" then current_context
     when "jumpstart" then jumpstart(*args(1))
     when "load" then load_chat(*args(1))
     when "new" then new_chat(*args(1))
@@ -175,7 +176,7 @@ class Mage
     return nil if word.nil?
     return word if commands.key?(word)
 
-    full, = commands.find { |_, letter| letter == word }
+    full, = commands.find { |_, short| short == word }
     full or raise MageError, "unknown command: #{prefix} #{word} (see: mage help)"
   end
 
@@ -351,6 +352,13 @@ class Mage
     end
     unload!
     puts "Discarded#{" (a copy is in #{trashed})" if trashed}"
+  end
+
+  def current_context
+    has_file = File.exist?(context_file)
+    puts "Error: No context file #{context_file}" and return unless has_file
+
+    puts File.read(context_file)
   end
 
   def message
