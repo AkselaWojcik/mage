@@ -107,7 +107,7 @@ Most commands have a one-letter shortcut, shown in brackets. For example,
 | `mage new [name]` (`n`)       | Create a chat (default name: the branch) and load it; sets up the repo if needed |
 | `mage`, `mage status`         | Show the branch, the loaded context and whether it has unsaved changes           |
 | `mage save` (`s`)             | Save `.mage/CONTEXT.md` to the loaded `chat@version`                             |
-| `mage message` (`m`)          | Print the prompt for a new Claude session                                        |
+| `mage message` (`m`)          | Print the prompt for a continued Claude session                                  |
 | `mage current_context` (`cc`) | Print the content of `.mage/CONTEXT.md` file                                     |
 | `mage help` (`h`)             | Show the full help                                                               |
 
@@ -121,16 +121,24 @@ Most commands have a one-letter shortcut, shown in brackets. For example,
 
 ### Chats (`c`)
 
-| Command                                     | Description                                                     |
-|---------------------------------------------|-----------------------------------------------------------------|
+| Command                                     | Description                                                      |
+|---------------------------------------------|------------------------------------------------------------------|
 | `mage chat list` (`c l`)                    | List chats (`*` marks the loaded one). `mage c` alone lists too. |
-| `mage chat switch [chat] [version]` (`c s`) | Save the current context and load another                       |
-| `mage chat new [name]` (`c n`)              | Same as `mage new`                                              |
-| `mage chat delete <chat>` (`c d`)           | Delete a chat and all its versions (moved to the trash)         |
+| `mage chat switch [chat] [version]` (`c s`) | Save the current context and load another                        |
+| `mage chat new [name]` (`c n`)              | Same as `mage new`                                               |
+| `mage chat delete <chat>` (`c d`)           | Delete a chat and all its versions (moved to the trash)          |
 
 ### Versions (`v`)
 
 These act on the loaded chat, or on the current branch's chat if nothing is loaded.
+
+### Messages (`m`)
+
+| Command                                     | Description                                                        |
+|---------------------------------------------|--------------------------------------------------------------------|
+| `mage message continue` (`m c`)             | Main one, prints generl message to reconnect with Mage context     |
+| `mage message empty` (`m e`)                | Save the current context and load another                          |
+| `mage message backfill` (`m b`)             | Use if Claude session wasnt yet connected to Mage context          |
 
 | Command                                 | Description                                                                 |
 |-----------------------------------------|-----------------------------------------------------------------------------|

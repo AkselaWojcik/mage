@@ -36,8 +36,13 @@ EVERYDAY
   mage                          Show status: branch, loaded context, unsaved changes
   mage status                   Same as above
   mage save            (s)      Save CONTEXT.md to the loaded chat@version
-  mage message         (m)      Print the prompt for a new Claude session
   mage help            (h)      Show this help
+
+PROMT MESSAGES
+  mage message          (m)     Print the prompt for a continued Claude session
+  mage message continue (m c)   Same as above
+  mage message empty    (m e)   Print the prompt for a new Claude session
+  mage message backfill (m b)   Use when Clude sesion wasnt yet connected to Mage
 
 MORE CONTROL
   mage load [chat]     (l)      Save whatever is loaded, then load the chat (default:

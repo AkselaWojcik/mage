@@ -50,14 +50,25 @@ class Mage
   }.freeze
   CHAT_COMMANDS = { "list" => "l", "switch" => "s", "new" => "n", "delete" => "d" }.freeze
   VERSION_COMMANDS = CHAT_COMMANDS.merge("fork" => "f", "pin" => "p").freeze
+  MESSAGE_COMMANDS = { "empty" => "e", "c" => "continue" , "b" => "backfill"}.freeze
 
-  DEFAULT_MESSAGE = <<~TEXT.strip
+  DEFAULT_MESSAGE_CONTINUE = <<~TEXT.strip
     Read {file} (in the repository root). It holds the context of my earlier work \
     on this task. This session is called {context} (chat@version); use that name \
     whenever you refer to this session or its context. Read the file carefully, then \
     reply with a short summary of where we are and wait for my instructions. Do not \
     edit files or run commands yet. Later, when I ask you to update the context, \
     rewrite {file} so that a fresh session could continue from it with no other information.
+  TEXT
+
+  DEFAULT_MESSAGE_EMPTY = <<~TEXT.strip
+    As we work on this, save your context to {file} (in the repository root), so I can always reuse it in another AI chat.
+    Do that after each prompt/question I ask, so the context is always up to date.
+  TEXT
+
+  DEFAULT_MESSAGE_BACKFILL = <<~TEXT.strip
+   Save all our work to {file} (in the repository root), so I can always reuse it in another AI chat.
+   Continue doing that after each prompt/question I ask, so the context is always up to date.
   TEXT
 
   HELP_FILE = File.join(File.dirname(File.realpath(__FILE__)), "help.txt")
@@ -106,7 +117,7 @@ class Mage
   # ---------------------------------------------------------------------------
 
   def run_repo_command(command)
-    args(0) unless %w[revive jumpstart load new chat version current_context].include?(command) # the rest take no arguments
+    args(0) unless %w[revive jumpstart load new chat version message].include?(command) # the rest take no arguments
     case command
     when "init" then init
     when "status" then status
@@ -118,7 +129,7 @@ class Mage
     when "save" then save
     when "quit" then quit
     when "discard" then discard
-    when "message" then message
+    when "message" then message_command(resolve_command(@args.shift, MESSAGE_COMMANDS, "mage message") || "continue")
     when "chat" then chat_command(resolve_command(@args.shift, CHAT_COMMANDS, "mage chat") || "list")
     when "version" then version_command(resolve_command(@args.shift, VERSION_COMMANDS, "mage version") || "list")
     end
@@ -138,6 +149,15 @@ class Mage
       raise MageError, "say which chat to delete: mage chat delete <name|cid>" unless name
 
       chat_delete(find_chat(name))
+    end
+  end
+
+  def message_command(sub)
+    args(0)
+    case sub
+    when "continue" then message_continue
+    when "empty" then message_empty
+    when "backfill" then message_backfill
     end
   end
 
@@ -212,7 +232,7 @@ class Mage
     File.chmod(0o755, script) unless File.executable?(script)
 
     FileUtils.mkdir_p(File.join(MAGE_HOME, "repos"))
-    # Starts empty, so the built-in DEFAULT_MESSAGE is used until you add a "message" key.
+    # Starts empty, so the built-in DEFAULT_MESSAGE_CONTINUE is used until you add a "message" key.
     atomic_write(config_path, "{}\n") unless File.exist?(config_path)
 
     puts "Installed: #{link} -> #{script}"
@@ -249,7 +269,7 @@ class Mage
     puts
     message
     puts
-    puts(copy_to_clipboard(prompt_text) ? "(prompt copied to clipboard)" : "(no clipboard tool found; copy the prompt above)")
+    puts(copy_to_clipboard(prompt_text_continue) ? "(prompt copied to clipboard)" : "(no clipboard tool found; copy the prompt above)")
   end
 
   # `mage jumpstart`: a quiet revive. Never asks anything (the branch's chat is
@@ -361,15 +381,8 @@ class Mage
     puts File.read(context_file)
   end
 
-  def message
-    puts prompt_text
-  end
 
-  def prompt_text
-    ptr = loaded_context or raise MageError, "nothing is loaded; run `mage load` first"
-    template = config.fetch("message", DEFAULT_MESSAGE)
-    template.gsub("{file}", rel(context_file)).gsub("{context}", label(ptr["chat"], ptr["version"]))
-  end
+  
 
   # ---------------------------------------------------------------------------
   # Chat and version commands
@@ -449,6 +462,22 @@ class Mage
     trashed = move_to_trash(path, "version-#{slug(name)}")
     FileUtils.mv("#{path}.bak", trashed) if File.exist?("#{path}.bak")
     puts "Deleted #{name} (moved to #{trashed})"
+  end
+
+  # ---------------------------------------------------------------------------
+  # Messages for AI prompts
+  # ---------------------------------------------------------------------------
+
+  def message_continue
+    puts prompt_text_continue
+  end
+
+  def message_backfill
+    puts prompt_text_backfill
+  end
+
+  def message_empty
+    puts prompt_text_empty
   end
 
   # ---------------------------------------------------------------------------
@@ -845,7 +874,7 @@ class Mage
   end
 
   # ---------------------------------------------------------------------------
-  # Help
+  # Help and other textual messages
   # ---------------------------------------------------------------------------
 
   # The help text lives in help.txt next to the script (found through the
@@ -854,6 +883,22 @@ class Mage
     raise MageError, "help file not found: #{HELP_FILE} (keep help.txt next to the script)" unless File.exist?(HELP_FILE)
 
     File.read(HELP_FILE).gsub("{MAGE_HOME}", MAGE_HOME).gsub("{CONTEXT_DIR}", CONTEXT_DIR)
+  end
+
+  def prompt_text_continue
+    ptr = loaded_context or raise MageError, "nothing is loaded; run `mage load` first"
+    template = config.fetch("message_continue", DEFAULT_MESSAGE_CONTINUE)
+    template.gsub("{file}", rel(context_file)).gsub("{context}", label(ptr["chat"], ptr["version"]))
+  end
+
+  def prompt_text_empty
+    template = config.fetch("message_empty", DEFAULT_MESSAGE_EMPTY)
+    template.gsub("{file}", rel(context_file))
+  end
+
+  def prompt_text_backfill
+    template = config.fetch("message_backfill", DEFAULT_MESSAGE_BACKFILL)
+    template.gsub("{file}", rel(context_file))
   end
 end
 
