@@ -263,13 +263,19 @@ class Mage
   # clipboard. If loading fails (e.g. a conflict), it stops there, before
   # printing or copying a prompt for the wrong context.
   def revive(ref = nil)
-    load_chat(ref)
+    empty_or_continue = load_chat(ref)
     puts
     status
     puts
-    message
+    proper_prompt = if empty_or_continue == :continue
+                      message_continue
+                      prompt_text_continue
+                    else
+                      message_empty
+                      prompt_text_empty
+                    end
     puts
-    puts(copy_to_clipboard(prompt_text_continue) ? "(prompt copied to clipboard)" : "(no clipboard tool found; copy the prompt above)")
+    puts(copy_to_clipboard(proper_prompt) ? "(prompt copied to clipboard)" : "(no clipboard tool found; copy the prompt above)")
   end
 
   # `mage jumpstart`: a quiet revive. Never asks anything (the branch's chat is
@@ -278,7 +284,7 @@ class Mage
   # `mage jumpstart | pbcopy` copies exactly the prompt.
   def jumpstart(ref = nil)
     quietly { load_chat(ref, ask: false) }
-    message
+    message_continue
   end
 
   # Saves whatever is loaded and loads the chat (default: the branch's chat)
@@ -290,15 +296,20 @@ class Mage
     name = from_branch ? branch : ref
     if from_branch && !File.exist?(meta_path)
       confirm!("mage isn't set up for this repo yet. Set it up with a chat for '#{name}'?", default_yes: true) if ask
-      return init
+       init
+       return  :empty
     end
 
     cid = meta["chats"].key?(name) ? name : chat_named(name)
-    return switch_to(cid, find_version(cid, DEFAULT)) if cid
+      if cid
+        switch_to(cid, find_version(cid, DEFAULT))
+        return :continue
+      end
     raise MageError, "no chat '#{name}' (see: mage chat list, or create it: mage new #{name})" unless from_branch
 
     confirm!("Branch '#{name}' has no chat yet. Create it?", default_yes: true) if ask
     new_chat(name)
+    :empty
   end
 
   # Creates a chat (default: named after the branch) and loads it.
