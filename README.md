@@ -137,7 +137,7 @@ These act on the loaded chat, or on the current branch's chat if nothing is load
 | Command                                     | Description                                                        |
 |---------------------------------------------|--------------------------------------------------------------------|
 | `mage message continue` (`m c`)             | Main one, prints generl message to reconnect with Mage context     |
-| `mage message empty` (`m e`)                | Save the current context and load another                          |
+| `mage message empty` (`m e`)                | Prints the message for a new, empty context                        |
 | `mage message backfill` (`m b`)             | Use if Claude session wasnt yet connected to Mage context          |
 
 | Command                                 | Description                                                                 |
@@ -147,6 +147,7 @@ These act on the loaded chat, or on the current branch's chat if nothing is load
 | `mage version new [name]` (`v n`)       | Create an empty version, make it the default and load it                    |
 | `mage version fork [name]` (`v f`)      | Save, copy the current version into a new one, make it the default and load it (a backup before a risky change) |
 | `mage version pin <version>` (`v p`)    | Make a version the default by hand                                          |
+| `mage version rename [version] <new>` (`v r`) | Rename a version in place (default: the loaded one). Same content, nothing copied; a loaded context stays loaded under the new name |
 | `mage version delete <version>` (`v d`) | Delete a version (moved to the trash)                                       |
 
 Version names are optional. A version without a name is called by its id, so

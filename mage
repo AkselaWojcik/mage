@@ -49,8 +49,8 @@ class Mage
     "message" => "m", "chat" => "c", "version" => "v", "current_context" => "cc"
   }.freeze
   CHAT_COMMANDS = { "list" => "l", "switch" => "s", "new" => "n", "delete" => "d" }.freeze
-  VERSION_COMMANDS = CHAT_COMMANDS.merge("fork" => "f", "pin" => "p").freeze
-  MESSAGE_COMMANDS = { "empty" => "e", "c" => "continue" , "b" => "backfill"}.freeze
+  VERSION_COMMANDS = CHAT_COMMANDS.merge("fork" => "f", "pin" => "p", "rename" => "r").freeze
+  MESSAGE_COMMANDS = { "continue" => "c", "empty" => "e", "backfill" => "b" }.freeze
 
   DEFAULT_MESSAGE_CONTINUE = <<~TEXT.strip
     Read {file} (in the repository root). It holds the context of my earlier work \
@@ -183,6 +183,13 @@ class Mage
       raise MageError, "say which version to pin: mage version pin <name|vid>" unless ref
 
       version_pin(current_chat, ref)
+    when "rename"
+      first, second = args(2)
+      raise MageError, "say the new name: mage version rename [version] <new-name>" unless first
+
+      cid = current_chat
+      ref, new_name = second ? [first, second] : [nil, first]
+      version_rename(cid, ref ? find_version(cid, ref) : loaded_or_default_version(cid), new_name)
     when "delete"
       ref, = args(1)
       raise MageError, "say which version to delete: mage version delete <name|vid>" unless ref
@@ -454,6 +461,29 @@ class Mage
     meta["chats"][cid]["default"] = vid
     save_meta!
     puts "Pinned #{label(cid, vid)}: it's now the default that `mage load` picks"
+  end
+
+  # Renames a version in place: same id, same content, nothing copied. Only the
+  # name in mage.json changes, so a loaded context stays loaded under the new name.
+  def version_rename(cid, vid, new_name)
+    chat = meta["chats"][cid]
+    old = label(cid, vid)
+    return puts("#{old} is already called '#{new_name}'") if chat["versions"][vid]["name"] == new_name
+
+    validate_name!(new_name, "version")
+    if chat["versions"].any? { |id, v| id != vid && v["name"] == new_name }
+      raise MageError, "chat '#{chat['name']}' already has a version '#{new_name}'"
+    end
+
+    chat["versions"][vid]["name"] = new_name
+    save_meta!
+    puts "Renamed #{old} to #{label(cid, vid)}"
+  end
+
+  # The loaded version if it belongs to cid, else the chat's default.
+  def loaded_or_default_version(cid)
+    ptr = loaded_context
+    ptr && ptr["chat"] == cid ? ptr["version"] : find_version(cid, DEFAULT)
   end
 
   def version_delete(cid, vid)

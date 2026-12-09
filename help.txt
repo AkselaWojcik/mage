@@ -69,6 +69,8 @@ VERSIONS               (v)      These act on the loaded chat, or else on the bra
                                 one, make it the default and load it (a backup
                                 before a risky change)
   mage version pin     (v p)    <version>: make a version the default by hand
+  mage version rename  (v r)    [version] <new-name>: rename a version in place
+                                (default: the loaded one). Nothing is copied.
   mage version delete  (v d)    <version>: delete a version (to trash)
 
   Version names are optional. A version without one is called by its id, so
