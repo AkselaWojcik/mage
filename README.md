@@ -132,14 +132,6 @@ Most commands have a one-letter shortcut, shown in brackets. For example,
 
 These act on the loaded chat, or on the current branch's chat if nothing is loaded.
 
-### Messages (`m`)
-
-| Command                                     | Description                                                        |
-|---------------------------------------------|--------------------------------------------------------------------|
-| `mage message continue` (`m c`)             | Main one, prints generl message to reconnect with Mage context     |
-| `mage message empty` (`m e`)                | Prints the message for a new, empty context                        |
-| `mage message backfill` (`m b`)             | Use if Claude session wasnt yet connected to Mage context          |
-
 | Command                                 | Description                                                                 |
 |-----------------------------------------|-----------------------------------------------------------------------------|
 | `mage version list` (`v l`)             | List versions (`*` marks the loaded one). `mage v` alone lists too.          |
@@ -153,6 +145,17 @@ These act on the loaded chat, or on the current branch's chat if nothing is load
 Version names are optional. A version without a name is called by its id, so
 the first version of chat `main` is `main@v1`, and `mage v f before-refactor`
 creates something like `main@before-refactor`.
+
+### Messages (`m`)
+
+These print a prompt for Claude. `mage message` alone is the same as `mage message continue`.
+
+| Command                         | Description                                                                 |
+|---------------------------------|-----------------------------------------------------------------------------|
+| `mage message continue` (`m c`) | The main one: reconnect a new Claude session to the loaded context. Claude summarizes it and waits for your instructions |
+| `mage message task` (`m t`)     | Like `continue`, but skips the wait. It ends mid-sentence ("Once you've read it, I'd like you to"), so paste it into Claude and finish the sentence with what you want done |
+| `mage message empty` (`m e`)    | For a new, empty context: asks Claude to start saving its context           |
+| `mage message backfill` (`m b`) | For a Claude session that isn't connected to mage yet: asks Claude to save everything so far |
 
 ### Setup
 
@@ -227,13 +230,21 @@ mage is built so that you can't lose context by accident:
 
 ## Configuration
 
-`~/.mage/config.json` starts empty (`{}`). To change the prompt, set
-`"message"`. `{file}` is replaced with the context file path and `{context}`
-with the loaded `chat@version`:
+`~/.mage/config.json` starts empty (`{}`). To change a prompt, set its key:
+
+| Key                | Replaces the prompt of                                  |
+|--------------------|---------------------------------------------------------|
+| `message_continue` | `mage message continue`, `revive` and `jumpstart`       |
+| `message_task`     | `mage message task`                                     |
+| `message_empty`    | `mage message empty`, and `revive` on a new chat        |
+| `message_backfill` | `mage message backfill`                                 |
+
+`{file}` is replaced with the context file path. `{context}` is replaced with
+the loaded `chat@version`, in `message_continue` and `message_task` only:
 
 ```json
 {
-  "message": "Read {file} and summarize it, then wait for my instructions. This session is {context}."
+  "message_continue": "Read {file} and summarize it, then wait for my instructions. This session is {context}."
 }
 ```
 

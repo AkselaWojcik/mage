@@ -50,7 +50,7 @@ class Mage
   }.freeze
   CHAT_COMMANDS = { "list" => "l", "switch" => "s", "new" => "n", "delete" => "d" }.freeze
   VERSION_COMMANDS = CHAT_COMMANDS.merge("fork" => "f", "pin" => "p", "rename" => "r").freeze
-  MESSAGE_COMMANDS = { "continue" => "c", "empty" => "e", "backfill" => "b" }.freeze
+  MESSAGE_COMMANDS = { "continue" => "c", "task" => "t", "empty" => "e", "backfill" => "b" }.freeze
 
   DEFAULT_MESSAGE_CONTINUE = <<~TEXT.strip
     Read {file} (in the repository root). It holds the context of my earlier work \
@@ -58,8 +58,18 @@ class Mage
     whenever you refer to this session or its context. Read the file carefully, then \
     reply with a short summary of where we are and wait for my instructions. Do not \
     edit files or run commands yet. Later, when you investigate something, \
-    rewrite .mage/CONTEXT.md so that a fresh session could continue from it with no other information. \
+    rewrite {file} so that a fresh session could continue from it with no other information. \
     Always confirm you saved the context file at the end of your answers.
+  TEXT
+
+  # Ends mid-sentence on purpose: paste it into Claude and finish the sentence
+  # with what you want done.
+  DEFAULT_MESSAGE_TASK = <<~TEXT.strip
+    Read {file} (in the repository root). It holds the context of my earlier work \
+    on this. This session is called {context} (chat@version), so use that name \
+    whenever you refer to this session or its context. Keep the file up to date as \
+    we go, so that a fresh session could continue from it with no other information, \
+    and confirm you saved it at the end of your answers. Once you've read it, I'd like you to
   TEXT
 
   DEFAULT_MESSAGE_EMPTY = <<~TEXT.strip
@@ -157,6 +167,7 @@ class Mage
     args(0)
     case sub
     when "continue" then message_continue
+    when "task" then message_task
     when "empty" then message_empty
     when "backfill" then message_backfill
     end
@@ -240,7 +251,7 @@ class Mage
     File.chmod(0o755, script) unless File.executable?(script)
 
     FileUtils.mkdir_p(File.join(MAGE_HOME, "repos"))
-    # Starts empty, so the built-in DEFAULT_MESSAGE_CONTINUE is used until you add a "message" key.
+    # Starts empty, so the built-in DEFAULT_MESSAGE_CONTINUE is used until you add a "message_continue" key.
     atomic_write(config_path, "{}\n") unless File.exist?(config_path)
 
     puts "Installed: #{link} -> #{script}"
@@ -512,6 +523,10 @@ class Mage
 
   def message_continue
     puts prompt_text_continue
+  end
+
+  def message_task
+    puts prompt_text_task
   end
 
   def message_backfill
@@ -930,6 +945,12 @@ class Mage
   def prompt_text_continue
     ptr = loaded_context or raise MageError, "nothing is loaded; run `mage load` first"
     template = config.fetch("message_continue", DEFAULT_MESSAGE_CONTINUE)
+    template.gsub("{file}", rel(context_file)).gsub("{context}", label(ptr["chat"], ptr["version"]))
+  end
+
+  def prompt_text_task
+    ptr = loaded_context or raise MageError, "nothing is loaded; run `mage load` first"
+    template = config.fetch("message_task", DEFAULT_MESSAGE_TASK)
     template.gsub("{file}", rel(context_file)).gsub("{context}", label(ptr["chat"], ptr["version"]))
   end
 

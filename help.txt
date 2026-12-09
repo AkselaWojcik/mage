@@ -36,13 +36,18 @@ EVERYDAY
   mage                          Show status: branch, loaded context, unsaved changes
   mage status                   Same as above
   mage save            (s)      Save CONTEXT.md to the loaded chat@version
+  mage current_context (cc)     Print the content of CONTEXT.md
   mage help            (h)      Show this help
 
-PROMT MESSAGES
+PROMPT MESSAGES
   mage message          (m)     Print the prompt for a continued Claude session
   mage message continue (m c)   Same as above
+  mage message task     (m t)   Like continue, but ends mid-sentence ("Once you've
+                                read it, I'd like you to"): paste it into Claude
+                                and finish the sentence with what you want done
   mage message empty    (m e)   Print the prompt for a new Claude session
-  mage message backfill (m b)   Use when Clude sesion wasnt yet connected to Mage
+  mage message backfill (m b)   For a Claude session that isn't connected to mage
+                                yet: asks Claude to save everything so far
 
 MORE CONTROL
   mage load [chat]     (l)      Save whatever is loaded, then load the chat (default:
@@ -117,7 +122,9 @@ SETUP (once)
                                 (revive, jumpstart, load and new do this for you)
 
 FILES
-  {MAGE_HOME}/config.json                 settings: "message" replaces the prompt
+  {MAGE_HOME}/config.json                 settings: "message_continue",
+                                          "message_task", "message_empty" and
+                                          "message_backfill" replace the prompts
                                           ({file} and {context} are filled in)
   {MAGE_HOME}/repos/<repo>-<hash>/        per-repo store: mage.json, chats/, trash/
   <repo>/{CONTEXT_DIR}/CONTEXT.md         the loaded context (Claude edits this)
