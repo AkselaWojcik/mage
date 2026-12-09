@@ -57,8 +57,9 @@ class Mage
     on this task. This session is called {context} (chat@version); use that name \
     whenever you refer to this session or its context. Read the file carefully, then \
     reply with a short summary of where we are and wait for my instructions. Do not \
-    edit files or run commands yet. Later, when I ask you to update the context, \
-    rewrite {file} so that a fresh session could continue from it with no other information.
+    edit files or run commands yet. Later, when you investigate something, \
+    rewrite .mage/CONTEXT.md so that a fresh session could continue from it with no other information. \
+    Always confirm you saved the context file at the end of your answers.
   TEXT
 
   DEFAULT_MESSAGE_EMPTY = <<~TEXT.strip
