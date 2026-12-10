@@ -123,7 +123,7 @@ Most commands have a one-letter shortcut, shown in brackets. For example,
 
 | Command                                     | Description                                                      |
 |---------------------------------------------|------------------------------------------------------------------|
-| `mage chat list` (`c l`)                    | List chats (`*` marks the loaded one). `mage c` alone lists too. |
+| `mage chat list` (`c l`)                    | List chats (`*` marks the loaded one) with when each was created and last saved. `mage c` alone lists too. |
 | `mage chat switch [chat] [version]` (`c s`) | Save the current context and load another                        |
 | `mage chat new [name]` (`c n`)              | Same as `mage new`                                               |
 | `mage chat delete <chat>` (`c d`)           | Delete a chat and all its versions (moved to the trash)          |
@@ -134,7 +134,7 @@ These act on the loaded chat, or on the current branch's chat if nothing is load
 
 | Command                                 | Description                                                                 |
 |-----------------------------------------|-----------------------------------------------------------------------------|
-| `mage version list` (`v l`)             | List versions (`*` marks the loaded one). `mage v` alone lists too.          |
+| `mage version list` (`v l`)             | List versions (`*` marks the loaded one) with when each was created and last saved. `mage v` alone lists too. |
 | `mage version switch [version]` (`v s`) | Save the current version and load another (default: the default version)    |
 | `mage version new [name]` (`v n`)       | Create an empty version, make it the default and load it                    |
 | `mage version fork [name]` (`v f`)      | Save, copy the current version into a new one, make it the default and load it (a backup before a risky change) |
@@ -240,7 +240,8 @@ mage is built so that you can't lose context by accident:
 | `message_backfill` | `mage message backfill`                                 |
 
 `{file}` is replaced with the context file path. `{context}` is replaced with
-the loaded `chat@version`, in `message_continue` and `message_task` only:
+the loaded `chat@version` (a prompt that uses `{context}` needs a loaded context).
+All built-in prompts ask Claude to name both when it confirms a save:
 
 ```json
 {

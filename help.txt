@@ -58,14 +58,16 @@ MORE CONTROL
                                 goes to the trash)
 
 CHATS                  (c)
-  mage chat list       (c l)    List chats (* = loaded). `mage c` alone lists too.
+  mage chat list       (c l)    List chats (* = loaded) with when each was created
+                                and last saved. `mage c` alone lists too.
   mage chat switch     (c s)    [chat] [version]: save the current context and load
                                 another (defaults: __branch __default)
   mage chat new        (c n)    [name]: same as `mage new`
   mage chat delete     (c d)    <chat>: delete a chat and all its versions (to trash)
 
 VERSIONS               (v)      These act on the loaded chat, or else on the branch's chat
-  mage version list    (v l)    List versions (* = loaded). `mage v` alone lists too.
+  mage version list    (v l)    List versions (* = loaded) with when each was created
+                                and last saved. `mage v` alone lists too.
   mage version switch  (v s)    [version]: save the current one and load another
                                 (default: __default)
   mage version new     (v n)    [name]: create an empty version, make it the default

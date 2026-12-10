@@ -59,7 +59,7 @@ class Mage
     reply with a short summary of where we are and wait for my instructions. Do not \
     edit files or run commands yet. Later, when you investigate something, \
     rewrite {file} so that a fresh session could continue from it with no other information. \
-    Always confirm you saved the context file at the end of your answers.
+    Always confirm you saved the context file at the end of your answers (mention {file} and {context}).
   TEXT
 
   # Ends mid-sentence on purpose: paste it into Claude and finish the sentence
@@ -69,17 +69,19 @@ class Mage
     on this. This session is called {context} (chat@version), so use that name \
     whenever you refer to this session or its context. Keep the file up to date as \
     we go, so that a fresh session could continue from it with no other information, \
-    and confirm you saved it at the end of your answers. Once you've read it, I'd like you to
+    and confirm you saved it at the end of your answers (mention {file} and {context}). Once you've read it, I'd like you to
   TEXT
 
   DEFAULT_MESSAGE_EMPTY = <<~TEXT.strip
     As we work on this, save your context to {file} (in the repository root), so I can always reuse it in another AI chat.
     Do that after each prompt/question I ask, so the context is always up to date.
+    Confirm you saved it at the end of your answers (mention {file} and {context}).
   TEXT
 
   DEFAULT_MESSAGE_BACKFILL = <<~TEXT.strip
    Save all our work to {file} (in the repository root), so I can always reuse it in another AI chat.
    Continue doing that after each prompt/question I ask, so the context is always up to date.
+   Confirm you saved it at the end of your answers (mention {file} and {context}).
   TEXT
 
   HELP_FILE = File.join(File.dirname(File.realpath(__FILE__)), "help.txt")
@@ -424,9 +426,11 @@ class Mage
 
     loaded = pointer&.fetch("chat")
     rows = chats.map do |cid, chat|
-      [loaded == cid ? "*" : " ", cid, chat["name"], chat["versions"].size.to_s, label(cid, chat["default"])]
+      updated = chat["versions"].values.map { |version| updated_at(version) }.compact.max
+      [loaded == cid ? "*" : " ", cid, chat["name"], chat["versions"].size.to_s, label(cid, chat["default"]),
+       format_time(chat["created_at"]), format_time(updated)]
     end
-    print_table(["", "ID", "NAME", "VERSIONS", "DEFAULT"], rows)
+    print_table(["", "ID", "NAME", "VERSIONS", "DEFAULT", "CREATED", "UPDATED"], rows)
   end
 
   def chat_delete(cid)
@@ -449,10 +453,10 @@ class Mage
     puts "Chat '#{chat['name']}' [#{cid}]"
     rows = chat["versions"].map do |vid, version|
       is_loaded = loaded && loaded["chat"] == cid && loaded["version"] == vid
-      [is_loaded ? "*" : " ", vid, version["name"] == vid ? "" : version["name"], Time.parse(version["created_at"]).strftime("%Y-%m-%d %H:%M"),
-       chat["default"] == vid ? "default" : ""]
+      [is_loaded ? "*" : " ", vid, version["name"] == vid ? "" : version["name"],
+       format_time(version["created_at"]), format_time(updated_at(version)), chat["default"] == vid ? "default" : ""]
     end
-    print_table(["", "ID", "NAME", "CREATED", ""], rows)
+    print_table(["", "ID", "NAME", "CREATED", "UPDATED", ""], rows)
   end
 
   # Copies the current version (with unsaved changes saved first) into a new
@@ -589,6 +593,8 @@ class Mage
     atomic_write("#{path}.bak", stored) # one level of undo for each version
     atomic_write(path, content)
     write_pointer(cid, vid, digest(content))
+    meta["chats"][cid]["versions"][vid]["updated_at"] = now
+    save_meta!
     true
   end
 
@@ -915,6 +921,16 @@ class Mage
     Time.now.iso8601
   end
 
+  # When the version was last saved. Versions saved before mage tracked this
+  # fall back to when they were created.
+  def updated_at(version)
+    version["updated_at"] || version["created_at"]
+  end
+
+  def format_time(iso)
+    iso ? Time.parse(iso).strftime("%Y-%m-%d %H:%M") : ""
+  end
+
   def rel(path)
     path.delete_prefix("#{repo_root}/")
   end
@@ -943,25 +959,29 @@ class Mage
   end
 
   def prompt_text_continue
-    ptr = loaded_context or raise MageError, "nothing is loaded; run `mage load` first"
-    template = config.fetch("message_continue", DEFAULT_MESSAGE_CONTINUE)
-    template.gsub("{file}", rel(context_file)).gsub("{context}", label(ptr["chat"], ptr["version"]))
+    fill_prompt(config.fetch("message_continue", DEFAULT_MESSAGE_CONTINUE))
   end
 
   def prompt_text_task
-    ptr = loaded_context or raise MageError, "nothing is loaded; run `mage load` first"
-    template = config.fetch("message_task", DEFAULT_MESSAGE_TASK)
-    template.gsub("{file}", rel(context_file)).gsub("{context}", label(ptr["chat"], ptr["version"]))
+    fill_prompt(config.fetch("message_task", DEFAULT_MESSAGE_TASK))
   end
 
   def prompt_text_empty
-    template = config.fetch("message_empty", DEFAULT_MESSAGE_EMPTY)
-    template.gsub("{file}", rel(context_file))
+    fill_prompt(config.fetch("message_empty", DEFAULT_MESSAGE_EMPTY))
   end
 
   def prompt_text_backfill
-    template = config.fetch("message_backfill", DEFAULT_MESSAGE_BACKFILL)
-    template.gsub("{file}", rel(context_file))
+    fill_prompt(config.fetch("message_backfill", DEFAULT_MESSAGE_BACKFILL))
+  end
+
+  # Fills in {file} and {context} (the loaded chat@version). A template that
+  # uses {context} needs something loaded.
+  def fill_prompt(template)
+    text = template.gsub("{file}", rel(context_file))
+    return text unless text.include?("{context}")
+
+    ptr = loaded_context or raise MageError, "nothing is loaded; run `mage load` first"
+    text.gsub("{context}", label(ptr["chat"], ptr["version"]))
   end
 end
 
